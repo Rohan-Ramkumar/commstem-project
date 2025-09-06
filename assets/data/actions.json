@@ -1,0 +1,61 @@
+{
+  "Healthy": [
+    "Maintain regular watering schedule",
+    "Ensure adequate sunlight exposure",
+    "Continue current care routine",
+    "Monitor for any changes in leaf color or texture"
+  ],
+  "Early Fungal Stress": [
+    "Water in the morning only to reduce humidity",
+    "Increase spacing between plants for better air circulation",
+    "Apply neem oil dilution spray (1:10 ratio)",
+    "Remove heavily infected leaves and dispose properly",
+    "Avoid overhead watering",
+    "Improve drainage around plant base"
+  ],
+  "Nitrogen Deficiency": [
+    "Apply organic compost tea weekly",
+    "Use well-aged organic manure",
+    "Introduce legume companion crops for natural nitrogen fixation",
+    "Apply fish emulsion fertilizer (diluted)",
+    "Mulch around plants to retain nutrients",
+    "Test soil pH and adjust if needed"
+  ],
+  "Bacterial Spot": [
+    "Remove affected leaves immediately",
+    "Apply copper-based organic fungicide",
+    "Improve drainage around plants",
+    "Avoid working with wet plants",
+    "Rotate crops next season",
+    "Sanitize tools between plants"
+  ],
+  "Viral Infection": [
+    "Remove infected plants to prevent spread",
+    "Control insect vectors with organic methods",
+    "Use reflective mulch to deter aphids",
+    "Plant virus-resistant varieties next season",
+    "Sanitize tools between plants",
+    "Monitor neighboring plants closely"
+  ],
+  "Potassium Deficiency": [
+    "Apply wood ash in small amounts",
+    "Use banana peel compost",
+    "Apply organic potassium-rich fertilizer",
+    "Ensure proper soil drainage",
+    "Add compost to improve soil structure"
+  ],
+  "Phosphorus Deficiency": [
+    "Apply bone meal organic fertilizer",
+    "Use rock phosphate amendment",
+    "Add compost with high phosphorus content",
+    "Check soil pH (phosphorus availability decreases in alkaline soil)",
+    "Avoid over-fertilizing with nitrogen"
+  ],
+  "Magnesium Deficiency": [
+    "Apply Epsom salt solution (1 tbsp per gallon)",
+    "Use dolomitic lime for long-term correction",
+    "Add compost rich in organic matter",
+    "Ensure proper soil drainage",
+    "Avoid excessive potassium fertilization"
+  ]
+}
