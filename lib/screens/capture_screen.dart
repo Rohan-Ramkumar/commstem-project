@@ -414,7 +414,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Crop Health Analysis',
+                            'SporeScout',
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
@@ -453,9 +453,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 ),
                 child: Column(
                   children: [
-                    // Camera/Image Preview with overlays
+                    // Camera/Image Preview with overlays - Square Container
                     Container(
-                      height: 340,
+                      width: MediaQuery.of(context).size.width - 32, // Account for padding
+                      height: MediaQuery.of(context).size.width - 32, // Make it square
                       decoration: BoxDecoration(
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                         color: Colors.grey[50],
@@ -711,7 +712,71 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   Widget _buildCameraPreview() {
     if (_isInitialized && _cameraController != null && !kIsWeb) {
-      return CameraPreview(_cameraController!);
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              child: OverflowBox(
+                alignment: Alignment.center,
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: MediaQuery.of(context).size.width - 32,
+                    height: MediaQuery.of(context).size.width - 32,
+                    child: CameraPreview(_cameraController!),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Overlay message for emulator users
+          Positioned(
+            top: 16,
+            left: 16,
+            right: 16,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.withOpacity(0.95),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.orange, width: 1),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.warning_amber, color: Colors.orange[800], size: 16),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Emulator Camera Limitation',
+                          style: TextStyle(
+                            color: Colors.orange[800],
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'This colorful pattern is Android emulator\'s test camera. Switch to "Upload" mode below to test with real plant images.',
+                    style: TextStyle(
+                      color: Colors.orange[800],
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
     }
     
     return Container(

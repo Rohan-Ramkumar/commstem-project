@@ -1,29 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/capture_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/about_screen.dart';
 import 'screens/communities_screen.dart';
+import 'screens/auth_screen.dart';
 import 'models/scan_result.dart';
+import 'services/auth_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Supabase
+  await Supabase.initialize(
+    url: 'https://kmniwqrhtlbfqxvexlyd.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imttbml3cXJodGxiZnF4dmV4bHlkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcxMzkwMjAsImV4cCI6MjA3MjcxNTAyMH0.bZ7rPOPZ7gM4oP_R31aej9BBI4EMUhBKdKwmDPtz6xc',
+  );
   
   // Initialize Hive
   await Hive.initFlutter();
   Hive.registerAdapter(ScanResultAdapter());
   await Hive.openBox<ScanResult>('scan_history');
   
-  runApp(const CropHealthApp());
+  runApp(const SporeScoutApp());
 }
 
-class CropHealthApp extends StatelessWidget {
-  const CropHealthApp({super.key});
+class SporeScoutApp extends StatelessWidget {
+  const SporeScoutApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Crop Health Analyzer',
+      title: 'SporeScout',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF4CAF50),
@@ -95,8 +104,43 @@ class CropHealthApp extends StatelessWidget {
           type: BottomNavigationBarType.fixed,
         ),
       ),
-      home: const MainScreen(),
+      home: const AuthWrapper(),
       debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+class AuthWrapper extends StatefulWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  State<AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<AuthWrapper> {
+  final AuthService _authService = AuthService();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<AuthState>(
+      stream: _authService.authStateChanges,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        final session = snapshot.hasData ? snapshot.data!.session : null;
+        
+        if (session != null) {
+          return const MainScreen();
+        } else {
+          return const AuthScreen();
+        }
+      },
     );
   }
 }

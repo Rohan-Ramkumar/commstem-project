@@ -9,17 +9,19 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  camera: ^0.10.5+5
-  # tflite_flutter: ^0.10.4  # Disabled for web compatibility
+  camera: ^0.10.6
+  tflite_flutter: ^0.10.4
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  path_provider: ^2.1.1
+  path_provider: ^2.1.4
   # flutter_bluetooth_serial: ^0.4.0  # Disabled for web compatibility
-  image_picker: ^1.0.4
+  image_picker: ^1.0.7
   # Upgrade to v2 embedding compatible version
-  file_picker: ^8.0.0
-  permission_handler: ^11.3.1
-  cupertino_icons: ^1.0.2
+  file_picker: ^8.3.7
+  permission_handler: ^11.4.0
+  cupertino_icons: ^1.0.8
+  image: ^4.2.0
+  supabase_flutter: ^2.8.0
 
 dev_dependencies:
   flutter_test:
@@ -33,4 +35,6 @@ flutter:
   
   assets:
     - assets/models/
+    - assets/models/model.tflite
+    - assets/models/labels.txt
     - assets/data/

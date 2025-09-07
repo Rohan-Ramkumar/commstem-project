@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'dart:io';
+import '../models/post.dart';
+import '../services/auth_service.dart';
+import 'create_post_screen.dart';
+import 'post_detail_screen.dart';
 
 class CommunitiesScreen extends StatefulWidget {
   const CommunitiesScreen({super.key});
@@ -8,7 +13,8 @@ class CommunitiesScreen extends StatefulWidget {
 }
 
 class _CommunitiesScreenState extends State<CommunitiesScreen> {
-  final List<Map<String, dynamic>> _allPosts = [
+  final List<Post> _userPosts = [];
+  final List<Map<String, dynamic>> _samplePosts = [
     {
       'author': 'GreenGrow Labs',
       'avatar': 'https://i.pravatar.cc/100?img=5',
@@ -74,17 +80,42 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   String _activeFilter = 'All';
   String _query = '';
 
-  List<Map<String, dynamic>> get _filteredPosts {
+  List<dynamic> get _filteredPosts {
+    // Combine user posts and sample posts
+    final allPosts = <dynamic>[];
+    
+    // Add user posts (Post objects)
+    allPosts.addAll(_userPosts);
+    
+    // Add sample posts (Map objects)
+    allPosts.addAll(_samplePosts);
+    
+    // Filter by type
     final byType = _activeFilter == 'All'
-        ? _allPosts
-        : _allPosts.where((p) => p['type'] == _activeFilter).toList();
+        ? allPosts
+        : allPosts.where((p) {
+            if (p is Post) {
+              return p.type == _activeFilter;
+            } else {
+              return p['type'] == _activeFilter;
+            }
+          }).toList();
+    
     if (_query.trim().isEmpty) return byType;
     final q = _query.toLowerCase();
+    
     return byType.where((p) {
-      final t = (p['title'] as String).toLowerCase();
-      final e = (p['excerpt'] as String).toLowerCase();
-      final tags = (p['tags'] as List).join(' ').toLowerCase();
-      return t.contains(q) || e.contains(q) || tags.contains(q);
+      if (p is Post) {
+        final t = p.title.toLowerCase();
+        final c = p.content.toLowerCase();
+        final tags = p.tags.join(' ').toLowerCase();
+        return t.contains(q) || c.contains(q) || tags.contains(q);
+      } else {
+        final t = (p['title'] as String).toLowerCase();
+        final e = (p['excerpt'] as String).toLowerCase();
+        final tags = (p['tags'] as List).join(' ').toLowerCase();
+        return t.contains(q) || e.contains(q) || tags.contains(q);
+      }
     }).toList();
   }
 
@@ -104,17 +135,33 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 itemCount: _filteredPosts.length,
-                itemBuilder: (context, index) => _PostCard(post: _filteredPosts[index]),
+                itemBuilder: (context, index) {
+                  final post = _filteredPosts[index];
+                  if (post is Post) {
+                    return _UserPostCard(post: post, onUpdate: () => setState(() {}));
+                  } else {
+                    return _SamplePostCard(post: post);
+                  }
+                },
               ),
             ),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Post composer coming soon (Supabase).')),
+        onPressed: () async {
+          final result = await Navigator.push<Post>(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const CreatePostScreen(),
+            ),
           );
+          
+          if (result != null) {
+            setState(() {
+              _userPosts.insert(0, result); // Add new post at the top
+            });
+          }
         },
         icon: const Icon(Icons.add_a_photo_rounded),
         label: const Text('New Post'),
@@ -184,9 +231,147 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 }
 
-class _PostCard extends StatelessWidget {
+// User-created posts with like/comment functionality
+class _UserPostCard extends StatelessWidget {
+  final Post post;
+  final VoidCallback onUpdate;
+  
+  const _UserPostCard({required this.post, required this.onUpdate});
+
+  @override
+  Widget build(BuildContext context) {
+    final authService = AuthService();
+    final user = authService.currentUser;
+    final isLiked = user != null && post.isLikedBy(user.id);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      elevation: 3,
+      shadowColor: Colors.black12,
+      child: InkWell(
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PostDetailScreen(post: post),
+            ),
+          );
+          onUpdate(); // Refresh the UI after returning
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _UserPostHeader(post: post),
+            if (post.imageUrl != null)
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.zero, bottom: Radius.zero),
+                child: AspectRatio(
+                  aspectRatio: 16/9,
+                  child: post.imageUrl!.startsWith('http')
+                      ? Image.network(
+                          post.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: const Color(0xFFF1F5F1),
+                            child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+                          ),
+                        )
+                      : Image.file(
+                          File(post.imageUrl!),
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: const Color(0xFFF1F5F1),
+                            child: const Center(child: Icon(Icons.broken_image_rounded, color: Colors.grey)),
+                          ),
+                        ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    post.title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2E7D32),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    post.content,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Colors.grey.shade800,
+                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 10),
+                  if (post.tags.isNotEmpty)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: -8,
+                      children: post.tags.map<Widget>((t) => Chip(
+                        label: Text('#$t'),
+                        backgroundColor: const Color(0xFF4CAF50).withOpacity(0.08),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                        labelStyle: const TextStyle(color: Color(0xFF2E7D32), fontWeight: FontWeight.w600),
+                      )).toList(),
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          if (user != null) {
+                            post.toggleLike(user.id);
+                            onUpdate();
+                          }
+                        },
+                        child: Row(
+                          children: [
+                            Icon(
+                              isLiked ? Icons.favorite : Icons.favorite_border,
+                              size: 18,
+                              color: isLiked ? Colors.red : Colors.grey.shade700,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${post.likes}',
+                              style: TextStyle(
+                                color: Colors.grey.shade800,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      _IconText(icon: Icons.mode_comment_outlined, text: '${post.commentsCount}'),
+                      const Spacer(),
+                      Text(post.timeAgo, style: TextStyle(color: Colors.grey.shade600)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Sample posts (read-only)
+class _SamplePostCard extends StatelessWidget {
   final Map<String, dynamic> post;
-  const _PostCard({required this.post});
+  const _SamplePostCard({required this.post});
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +383,7 @@ class _PostCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Header(post: post),
+          _SamplePostHeader(post: post),
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.zero, bottom: Radius.zero),
             child: AspectRatio(
@@ -265,9 +450,30 @@ class _PostCard extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+// Header for user posts
+class _UserPostHeader extends StatelessWidget {
+  final Post post;
+  const _UserPostHeader({required this.post});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      leading: CircleAvatar(backgroundImage: NetworkImage(post.authorAvatar)),
+      title: Text(post.authorName, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(post.type),
+      trailing: IconButton(
+        icon: const Icon(Icons.more_horiz_rounded),
+        onPressed: () {},
+      ),
+    );
+  }
+}
+
+// Header for sample posts
+class _SamplePostHeader extends StatelessWidget {
   final Map<String, dynamic> post;
-  const _Header({required this.post});
+  const _SamplePostHeader({required this.post});
 
   @override
   Widget build(BuildContext context) {
